@@ -77,6 +77,8 @@ a{text-underline-offset:3px}
 .insight .line{font-size:14px;font-weight:720;color:var(--accent);margin-bottom:14px}
 .insight h2{font-size:21px}
 .insight p{color:#585b7a;margin:6px 0 12px}
+.cutback{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.cutback .line{color:var(--accent);font-weight:700;font-size:14px}
 .bar{margin-top:18px;font-size:14px}
 .bar>.row{flex-wrap:wrap;gap:3px}
 .bar>div+div,.bar>div+div>div{border-radius:12px;background:#f2f3f7;height:8px;margin:8px 0}

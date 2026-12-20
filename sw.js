@@ -1,4 +1,4 @@
-const cacheName='pocketplan-shell-v1'
+const cacheName='pocketplan-shell-v2'
 const files=['./','./index.html','./app.js','./math.mjs','./icons.js','./style.css','./dm.woff2','./logo.svg','./dusk.svg','./icon-180.png','./icon-192.png','./icon-512.png','./manifest.webmanifest']
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files.map(f=>new Request(f,{cache:'reload'})))))

@@ -112,7 +112,17 @@ function spending(){
   const map=new Map()
   for(const r of rows) if(['needs','wants'].includes(r.type)) map.set(r.category,(map.get(r.category)||0)+r.value)
   const sorted=[...map].sort((a,b)=>b[1]-a[1])
-  return `<section><h2>Spending by category</h2>${sorted.length?sorted.map(([name,n])=>bar(esc(name),rm(n),n/totals.expenses,'needs')).join(''):'<p>Your expenses will appear here as you record them.</p>'}</section>`
+  return `<section><h2>Spending by category</h2>${sorted.length?sorted.map(([name,n])=>bar(esc(name),rm(n),n/totals.expenses,'needs')).join(''):'<p>Your expenses will appear here as you record them.</p>'}${cutback()}</section>`
+}
+function cutback(){
+  const wants=new Map()
+  for(const r of rows) if(r.type==='wants') wants.set(r.category,(wants.get(r.category)||0)+r.value)
+  if(!wants.size) return ''
+  const [name,spent]=[...wants].sort((a,b)=>b[1]-a[1])[0]
+  if(spent<10) return ''
+  const cut=Math.round(spent*.1)
+  return `<div class="cutback"><div class="line">${icon('lightbulb',17)} One way to spend less</div>
+    <p>Your biggest optional expense was ${esc(name)} at ${rm(spent)}. If next month is similar, try a 10% lower limit of ${rm(spent-cut)}. That would free up ${rm(cut)} for bills or savings.</p></div>`
 }
 function bar(a,b,ratio,k){
   return `<div class="bar"><div class="row"><strong>${a}</strong><span>${b}</span></div><div><div style="width:${Math.min(100,100*ratio)}%;background:var(--${k})"></div></div></div>`
