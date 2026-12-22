@@ -1,20 +1,20 @@
 {
-  "name": "PocketPlan",
-  "short_name": "PocketPlan",
+  "name": "Pace",
+  "short_name": "Pace",
   "description": "A monthly budget planner in ringgit",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#f7f8fc",
-  "background_color": "#f7f8fc",
+  "theme_color": "#f8f9f7",
+  "background_color": "#f8f9f7",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "pace-192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "icon-512.png",
+      "src": "pace-512.png",
       "type": "image/png",
       "sizes": "512x512"
     }

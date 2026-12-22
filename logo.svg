@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="27" fill="#5542dc"/><path d="M19 29Q19 23 25 23H75Q81 23 81 29V53Q81 70 50 82Q19 70 19 53Z" fill="white"/><path d="M19 31L50 52L81 31V43L50 64L19 43Z" fill="#5542dc"/><path d="M50 52L81 31V43L50 64Z" fill="#a690ff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs>
+<radialGradient id="bg" cx=".15" cy="0" r="1.15"><stop stop-color="#313837"/><stop offset=".52" stop-color="#151a1b"/><stop offset="1" stop-color="#07090b"/></radialGradient>
+<linearGradient id="loop" x1=".4" y1="0" x2=".6" y2="1"><stop stop-color="#ecff93"/><stop offset=".36" stop-color="#c8ff49"/><stop offset=".8" stop-color="#68e659"/><stop offset="1" stop-color="#19ab78"/></linearGradient>
+<linearGradient id="under" x1=".8" y1=".04" x2=".25" y2=".8"><stop stop-color="#bfff4c"/><stop offset=".42" stop-color="#38eb93"/><stop offset=".78" stop-color="#079e96"/><stop offset="1" stop-color="#074758"/></linearGradient>
+<linearGradient id="stem" x1=".96" y1="0" x2=".2" y2=".98"><stop stop-color="#136f5e"/><stop offset=".32" stop-color="#55df83"/><stop offset=".67" stop-color="#afff42"/><stop offset="1" stop-color="#faff9d"/></linearGradient>
+<linearGradient id="tip" x1=".2" y1=".86" x2=".9" y2=".3"><stop stop-color="#eaff87"/><stop offset=".32" stop-color="#78fd97"/><stop offset="1" stop-color="#34bdf3"/></linearGradient>
+</defs>
+<rect width="200" height="200" rx="50" fill="url(#bg)"/>
+<g transform="translate(1 -1)">
+<path d="M107 33C163 23 185 67 163 103Q147 132 107 132H70L91 96H113C138 96 145 58 107 33Z" fill="url(#under)"/>
+<path d="M58 87L97 55L124 64L79 146Q70 165 50 165H24Z" fill="url(#stem)"/>
+<path d="M21 106L71 48Q84 33 104 33H124C150 33 171 50 171 78C162 58 140 58 122 66L21 106Z" fill="url(#loop)"/>
+<path d="M21 106L76 50Q84 43 97 41L143 36C138 34 131 33 124 33H104Q84 33 71 48Z" fill="#f0ffab" opacity=".38"/>
+<path d="M21 106L107 71Q126 63 132 63Q101 67 82 73L36 89Z" fill="#daff74"/>
+<path d="M22 106L117 67Q155 51 171 78Q158 51 119 64Z" fill="#f7ffbc"/>
+<path d="M23 166L57 116Q69 98 104 87L80 148Q71 166 50 166Z" fill="url(#tip)"/>
+<path d="M23 166L54 113Q65 95 104 87Q74 97 61 115L23 166Z" fill="#efffaf"/>
+<path d="M88 132L107 96L116 96L97 132Z" fill="#073b43" opacity=".45"/>
+</g></svg>

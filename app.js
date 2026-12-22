@@ -23,7 +23,7 @@ const categories={
   savings:{'Emergency fund':'shield-check',Investments:'trending-up',Deposit:'piggy-bank',Goal:'target'},
   income:{Salary:'briefcase-business',Freelance:'wallet',Bonus:'gift',Dividends:'chart-no-axes-combined',Interest:'landmark',Refund:'hand-coins'}
 }
-const sections={'Overview':'layout-dashboard','Activity':'arrow-left-right','Budget':'chart-pie','Invest':'trending-up'}
+const sections={'Overview':'house','Insights':'chart-no-axes-combined','Activity':'arrow-left-right','Budget':'chart-pie','Invest':'trending-up'}
 const dialog=$('dialog')
 let timer
 function toast(s){
@@ -58,42 +58,80 @@ function fail(s){
   else toast(s)
   return false
 }
+let span='Month',anchor=today(),focusCategory=null
+const navLabels={Overview:'Home',Insights:'Insights',Activity:'Activity',Budget:'Budget',Invest:'Invest'}
 function shell() {
-  $('header').innerHTML=`<div class="wrap"><button class="brand" data-do="Overview"><img src="logo.svg" alt="" width="36" height="36">PocketPlan</button>
-    <nav aria-label="Main">${Object.entries(sections).map(([name,i],index)=>`${index===2?'<button class="mobile add" aria-label="Add record" data-do="add">'+icon('plus',26)+'</button>':''}<button data-do="${name}" ${page===name?'aria-current="page"':''}>${icon(i,19)}${name}</button>`).join('')}</nav>
-    <div class="tools">${action('settings','settings','Settings and backup')}<button data-do="add" class="primary desktop">${icon('plus')} Add transaction</button></div></div>`
-  $('#notice').innerHTML=demo?'Sample data · Changes are temporary <button class="link" data-do="demo">Exit preview</button>':blocked?'Device storage unavailable or unreadable. Saving is disabled.':''
+  $('header').innerHTML=`<div class="wrap"><button class="brand" data-do="Overview"><img src="logo.svg" alt="" width="40" height="40">Pace</button>
+    <nav aria-label="Main">${Object.entries(sections).map(([name,i])=>`<button data-do="${name}" ${page===name?'aria-current="page"':''}>${icon(i,20)}${navLabels[name]}</button>`).join('')}</nav>
+    <div class="tools">${page==='Overview'?`<button class="mobile month" data-do="dates">${dateLabel(month+'-01',{month:'short',year:'numeric'})} ${icon('chevron-down',16)}</button>`:`<button class="mobile icon plus" aria-label="New transaction" data-do="add">${icon('plus')}</button>`}${action('settings','settings','Settings and backup')}<button data-do="add" class="primary desktop">${icon('plus')} Add transaction</button></div></div>`
+  $('#notice').innerHTML=demo?'Sample data <button class="link" data-do="demo">Exit preview '+icon('x',14)+'</button>':blocked?'Device storage unavailable or unreadable. Saving is disabled.':''
 }
 function dates() {
+  if(page==='Insights'&&span!=='Month'){
+    const [a,b]=interval()
+    const fmt=d=>dateLabel(d,{day:'numeric',month:'short'})
+    const text=span==='Week'?fmt(a)+' – '+fmt(b)+', '+b.slice(0,4):a.slice(0,4)
+    return `<div class="dates">${action('backPeriod','chevron-left','Previous '+span)}<button data-do="pickPeriod">${text} ${icon('chevron-down',15)}</button>${action('forwardPeriod','chevron-right','Next '+span)}</div>`
+  }
   return `<div class="dates">${action('prev','chevron-left','Previous month')}<button data-do="dates">${monthName(month)} ${icon('chevron-down',15)}</button>${action('next','chevron-right','Next month')}</div>`
 }
 function render(){
+  if(!anchor.startsWith(month)) anchor=today().startsWith(month)?today():month+'-01'
   shell()
   rows=data.rows.filter(r=>r.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date))
   totals=summary(rows,data.needs,data.save)
-  const names={Overview:'Monthly overview',Activity:'Transactions',Budget:'Monthly budget',Invest:'US stock ideas'}
-  $('main').innerHTML=`<div class="heading"><h1>${names[page]}</h1>${page==='Invest'?'<span class="pill">USD per share</span>':dates()}</div>`+
-    ({Overview:home,Activity:activity,Budget:budget,Invest:invest}[page])()
+  const names={Overview:'Overview',Activity:'Transactions',Budget:'Monthly budget',Insights:'Insights',Invest:'US stock ideas'}
+  $('main').innerHTML=`<div class="heading ${page}"><h1>${names[page]}</h1>${page==='Invest'?'<span class="pill">USD per share</span>':dates()}</div>`+
+    ({Overview:home,Activity:activity,Budget:budget,Insights:insights,Invest:invest}[page])()
 }
 function home(){
   const t=totals
-  return `<div class="grid">
-    <section class="hero">
+  const cap=t.needsCap+t.wantsCap
+  const used=cap?t.expenses/cap*100:t.expenses?100:0
+  return `<div class="grid home">
+    <div class="wallet">
+    <section class="hero" aria-label="Monthly balance. Swipe to change month.">
       <div class="line">Available balance ${action('hide',hidden?'eye-off':'eye',hidden?'Show amounts':'Hide amounts')}</div>
-      <div class="balance">${rm(t.balance)}</div>
-      <div class="metrics">${[['income','arrow-down-left','Income'],['expenses','arrow-up-right','Expenses'],['savings','piggy-bank','Saved']].map(([k,i,l])=>`<div><div class="line"><span class="doticon ${k}">${icon(i,15)}</span>${l}</div><strong>${rm(t[k])}</strong></div>`).join('')}</div>
+      <div class="balance ${Math.abs(t.balance)>=10000000?'long':''}">${rm(t.balance)}</div>
+      <div class="metrics">${[['income','arrow-down-left','Income'],['expenses','arrow-up-right','Expenses'],['savings','piggy-bank','Saved']].map(([k,i,l])=>`<div><div class="line">${icon(i,16)} ${l}</div><strong>${rm(t[k])}</strong></div>`).join('')}</div>
     </section>
-    <section><div class="row"><h2>Budget plan</h2><button class="link" data-do="Budget">View plan ${icon('arrow-right',16)}</button></div>${donut()}</section>
-    <section class="recent"><div class="row"><h2>Recent transactions</h2><button class="link" data-do="Activity">View all ${icon('arrow-right',16)}</button></div>
-    ${rows.length?list(rows.slice(0,5)):`<div class="empty"><span class="tile">${icon('receipt-text',27)}</span><h3>No transactions yet</h3><p>Start with your take-home pay for ${monthName(month)}.</p><button data-do="income" class="primary">${icon('plus',18)} Add income</button>
-    ${!data.rows.length?'<button data-do="demo" class="link sample">Preview with sample data</button>':''}</div>`}</section>
-    <div class="stack">${insight()}${spending()}</div>
+    <div class="quick">${[['income','arrow-down-left','Income'],['expense','arrow-up-right','Expense'],['save','piggy-bank','Save']].map(([k,i,l])=>`<button data-do="${k}" aria-label="Record ${l==='Save'?'savings':l.toLowerCase()}">${icon(i,18)}${l}</button>`).join('')}</div></div>
+    <section class="plan"><div class="row"><h2>Monthly budget</h2><button class="link" data-do="Budget">View plan ${icon('arrow-up-right',16)}</button></div>${donut()}
+    <div class="limit"><div class="row"><span>Spending limit</span><strong>${cap?rm(t.expenses)+' / '+rm(cap):'Set by income'}</strong></div><div class="rail"><div style="width:${Math.min(used,100)}%;background:${t.expenses>cap?'#db523c':'#161815'}"></div></div></div></section>
+    <section class="recent"><div class="row"><h2>Recent transactions</h2><button class="link" data-do="Activity">See all ${icon('chevron-right',16)}</button></div>
+    ${rows.length?list(rows.slice(0,6)):`<div class="empty"><span class="tile">${icon('receipt-text',27)}</span><h3>No transactions yet</h3><p>Log your first income or expense to start tracking.</p>
+    ${!data.rows.length?'<button data-do="demo" class="link sample">Try sample data '+icon('arrow-right',16)+'</button>':'<button data-do="income" class="link sample">Add income</button>'}</div>`}</section>
+    <div class="stack side">${daily()}${insight()}<button class="more" data-do="Insights">${icon('chart-no-axes-combined')} Spending insights ${icon('arrow-right',17)}</button></div>
   </div>`
 }
-function donut(){
-  const wants=100-data.needs-data.save
-  return `<div class="allocation"><div class="ring" style="background:conic-gradient(var(--needs) ${data.needs}%,var(--wants) 0 ${100-data.save}%,var(--savings) 0)"><div><strong>${data.save}%</strong><small>Save</small></div></div>
-  <div class="legend">${[['needs',data.needs,totals.needsCap],['wants',wants,totals.wantsCap],['savings',data.save,totals.goal]].map(([k,p,n])=>`<div class="row"><div><b style="background:var(--${k})"></b>${groups[k]} <small>${p}%</small></div>${totals.income?'<strong>'+rm(n)+'</strong>':''}</div>`).join('')}</div></div>`
+function daily(){
+  const now=today(), end=new Date(month+'-01T00:00Z')
+  end.setUTCMonth(end.getUTCMonth()+1,0)
+  if(month<now.slice(0,7)||!totals.income) return ''
+  const left=end.getUTCDate()-(now.startsWith(month)?Number(now.slice(-2))-1:0)
+  return `<section class="pace"><div class="row"><h2>Daily pace</h2><span class="pill">${left} ${left===1?'day':'days'} left</span></div><strong>${rm(Math.floor(totals.flexible/left))}<small> / day</small></strong><p>For wants, with your remaining needs and savings target reserved.</p></section>`
+}
+function wheel(parts,center,labels=false){
+  const total=parts.reduce((s,p)=>s+p.value,0)
+  let at=0
+  const badges=[]
+  const arcs=parts.filter(p=>p.value>0).map(({value,color})=>{
+    const share=value/total, middle=(at+share/2)*2*Math.PI
+    const radius=89, length=2*Math.PI*radius, size=share*length
+    const width=labels?19:22
+    const round=size>width+7
+    const inset=share===1?0:round?width+5:Math.min(4,size*.2)
+    const offset=at*360+inset/length*180
+    at+=share
+    if(labels&&share>=.10&&share<1) badges.push(`<span class="percent" style="left:${50+45*Math.sin(middle)}%;top:${50-45*Math.cos(middle)}%">${Math.round(share*100)}%</span>`)
+    return `<circle cx="110" cy="110" r="89" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="${round?'round':'butt'}" transform="rotate(${offset-90} 110 110)" stroke-dasharray="${size-inset} ${length}"/>`
+  }).join('')
+  return `<div class="wheel"><svg viewBox="0 0 220 220" aria-hidden="true">${arcs||'<circle cx="110" cy="110" r="89" stroke="#e9ece7" fill="none" stroke-width="19"/>'}</svg><div class="center">${center}</div>${badges.join('')}</div>`
+}
+function donut(needs=data.needs,save=data.save,t=totals){
+  const parts=[['needs',needs,t.needsCap],['wants',100-needs-save,t.wantsCap],['savings',save,t.goal]]
+  return `<div class="allocation">${wheel(parts.map(([k,value])=>({value,color:'var(--'+k+')'})),`<strong>${save}%</strong><small>Save goal</small>`)}
+  <div class="legend">${parts.map(([k,p,n])=>`<div class="row"><div><b style="background:var(--${k})"></b>${groups[k]} ${t.income?`<small>${p}%</small>`:''}</div><strong>${t.income?rm(n):p+'%'}</strong></div>`).join('')}</div></div>`
 }
 function insight(){
   const t=totals
@@ -127,10 +165,60 @@ function cutback(){
 function bar(a,b,ratio,k){
   return `<div class="bar"><div class="row"><strong>${a}</strong><span>${b}</span></div><div><div style="width:${Math.min(100,100*ratio)}%;background:var(--${k})"></div></div></div>`
 }
+const tones=['#7184fa','#ffaf39','#31bf8a','#a37aee','#ff7663','#36b8d2','#fb89ba','#80924a']
+function shift(date,days){
+  const d=new Date(date+'T00:00Z')
+  d.setUTCDate(d.getUTCDate()+days)
+  return d.toISOString().slice(0,10)
+}
+function interval(){
+  if(span==='Year') return [month.slice(0,4)+'-01-01',month.slice(0,4)+'-12-31']
+  const start=shift(anchor,-((new Date(anchor+'T00:00Z').getUTCDay()+6)%7))
+  return [start,shift(start,6)]
+}
+function periodRows(){
+  const [start,end]=interval()
+  return (span==='Month'?rows:data.rows.filter(r=>r.date>=start&&r.date<=end)).filter(r=>r.type==='wants'||r.type==='needs').sort((a,b)=>b.date.localeCompare(a.date))
+}
+function categoryIcon(r){
+  return Object.hasOwn(categories[r.type],r.category)?categories[r.type][r.category]:'tag'
+}
+function breakdown(items){
+  const cats=new Map()
+  for(const r of items){
+    if(!cats.has(r.category)) cats.set(r.category,{name:r.category,value:0,icon:categoryIcon(r),count:0})
+    const c=cats.get(r.category)
+    c.value+=r.value
+    c.count++
+  }
+  return [...cats.values()].sort((a,b)=>b.value-a.value).map((c,i)=>({...c,color:tones[i%tones.length]}))
+}
+function insights(){
+  const items=periodRows(), cats=breakdown(items)
+  const total=cats.reduce((s,c)=>s+c.value,0)
+  const active=cats.find(c=>c.name===focusCategory)
+  const center=`<small>${active?esc(active.name):'Total spent'}</small><strong class="${total>=10000000?'compact':''}">${rm(active?.value??total)}</strong>`
+  return `<div class="grid analysis">
+   <section class="chart">${wheel(cats.map(c=>({...c,color:!active||active===c?c.color:'#e8ebe6'})),center,true)}
+    <div class="period">${['Week','Month','Year'].map(p=>`<button data-period="${p}" aria-pressed="${span===p}">${p}</button>`).join('')}</div>
+   </section>
+   <section class="breakdown"><div class="row"><h2>Spending categories</h2>${active?'<button class="link" data-do="clearCat">Show all</button>':''}</div>
+    ${cats.length?`<div class="cats">${cats.map((c,i)=>`<button data-cat="${i}" aria-pressed="${active===c}" style="--tone:${c.color}"><span class="row"><span class="tile">${icon(c.icon,19)}</span><small>${c.value/total<.01?'&lt;1':Math.round(c.value/total*100)}%</small></span><strong>${rm(c.value)}</strong><span>${esc(c.name)}</span></button>`).join('')}</div>`:'<div class="empty"><span class="tile">'+icon('chart-pie',28)+'</span><h3>No spending recorded</h3><p>Needs and wants appear here. Savings are tracked separately.</p><button class="primary" data-do="expense">Add expense</button></div>'}
+    </section>${items.length?`<section class="drill"><div class="row"><h2>${active?esc(active.name):'All expenses'}</h2><small>${active?.count??items.length} records</small></div>${list(active?items.filter(r=>r.category===active.name):items)}</section>`:''}</div>`
+}
 function list(items){
-  return items.map(r=>`<button class="item" data-id="${r.id}"><span class="tile ${r.type}">${icon(Object.hasOwn(categories[r.type],r.category)?categories[r.type][r.category]:'tag')}</span>
-    <span><strong>${esc(r.note||r.category)}</strong><small>${esc(r.note?r.category:groups[r.type])} · ${dateLabel(r.date,{day:'numeric',month:'short'})}</small></span>
-    <strong class="${r.type}">${hidden?'':r.type==='income'?'+':'−'}${rm(r.value)}</strong></button>`).join('')
+  const time=today()
+  const tints={Housing:'blue',Groceries:'mint',Transport:'violet',Dining:'peach',Shopping:'pink',Bills:'peach',Coffee:'peach',Travel:'blue',Leisure:'violet'}
+  let last=''
+  return items.map(r=>{
+    const group=r.date===time?'Today':r.date===shift(time,-1)?'Yesterday':dateLabel(r.date,{day:'numeric',month:'short',year:'numeric'})
+    const label=last===group?'':`<div class="day">${group}</div>`
+    last=group
+    const tint=Object.hasOwn(tints,r.category)?tints[r.category]:r.type
+    return `${label}<button class="item" data-id="${r.id}"><span class="tile ${tint}">${icon(categoryIcon(r))}</span>
+    <span><strong>${esc(r.note||r.category)}</strong><small>${esc(r.note?r.category:groups[r.type])}</small></span>
+    <strong class="${r.type}">${hidden?'':r.type==='income'?'+':'−'}${rm(r.value)}</strong></button>`
+  }).join('')
 }
 function filtered(){
   const items=rows.filter(r=>(filter==='all'||r.type===filter) && (r.note+' '+r.category).toLowerCase().includes(query.toLowerCase().trim()))
@@ -148,7 +236,7 @@ function budget(){
      const cap=[t.needsCap,t.wantsCap,t.goal][i]
      return bar(groups[k],rm(t[k])+' / '+rm(cap),cap?t[k]/cap:t[k]?1:0,k)+(i!==2&&t[k]>cap?`<small class="danger">${rm(t[k]-cap)} over budget</small>`:'')
    }).join('')}<p>Available balance is income less expenses and savings for this month. It does not include prior months.</p></section></div>
-   <div class="stack">${insight()}${spending()}<section><h2>About this plan</h2><p>The ${link('https://files.consumerfinance.gov/f/documents/cfpb_building_block_activities_analyzing-budgets_guide.pdf','50/30/20 rule')} is a starting point. PocketPlan shifts 10% of income from wants to savings by default. Adjust it to fit your commitments.</p><p>The suggested amount for wants reserves unused needs and the remaining savings goal. It cannot predict unrecorded bills.</p></section></div></div>`
+   <div class="stack">${insight()}${spending()}<section><h2>About this plan</h2><p>The ${link('https://files.consumerfinance.gov/f/documents/cfpb_building_block_activities_analyzing-budgets_guide.pdf','50/30/20 rule')} is a starting point. Pace shifts 10% of income from wants to savings by default. Adjust it to fit your commitments.</p><p>The suggested amount for wants reserves unused needs and the remaining savings goal. It cannot predict unrecorded bills.</p></section></div></div>`
 }
 const stocks=[
   ['MSFT','Microsoft',17.95,'Jun 2026','Cloud and business software bring recurring revenue. Watch data center costs and the effect of investment gains on reported earnings.','https://www.microsoft.com/en-us/investor/earnings/fy-2026-q4/press-release-webcast'],
@@ -197,10 +285,26 @@ function modal(title,content){
 }
 const submit=t=>`<button type="submit" class="primary full">${t}</button>`
 function plan(){
-  modal('Adjust budget',`<form id="plan"><p>Set percentages of take-home pay for all months. The rest goes to wants.</p><div class="fields">
-    <label>Needs (%)<input required type="number" inputmode="numeric" min="0" max="100" id="needs" value="${data.needs}"></label>
-    <label>Savings (%)<input required type="number" inputmode="numeric" min="0" max="100" id="save" value="${data.save}"></label></div>
+  const setting=(id,label)=>`<label class="row">${label} (%)<input required type="number" inputmode="numeric" min="0" max="100" id="${id}" value="${data[id]}"></label>
+  <input type="range" min="0" max="100" aria-label="${label} percentage" id="${id}Range" value="${data[id]}">`
+  modal('Adjust budget',`<form id="plan"><p>Preview your split for ${monthName(month)}. Saving updates all months.</p>
+    <div id="preview">${donut()}</div>${setting('needs','Needs')}${setting('save','Savings')}
     <p id="remainder">Wants · ${100-data.needs-data.save}%</p>${submit('Save budget')}</form>`)
+}
+function updatePlan(id,value){
+  const k=id.replace('Range','')
+  const other=k==='needs'?'save':'needs'
+  if(id.endsWith('Range')) {
+    $('#'+k).value=value
+    const limit=100-Number(value)
+    if(Number($('#'+other).value)>limit) $('#'+other).value=$('#'+other+'Range').value=limit
+  } else $('#'+id+'Range').value=value
+  const needs=Number($('#needs').value),save=Number($('#save').value)
+  const valid=validPlan(needs,save)
+  $('#error').textContent=''
+  $('#remainder').textContent=valid?'Wants · '+(100-needs-save)+'%':'Use whole percentages adding up to 100% or less.'
+  $('#preview').style.opacity=valid?1:.35
+  if(valid) $('#preview').innerHTML=donut(needs,save,summary(rows,needs,save))
 }
 function categoryOptions(type,active=''){
   const names=new Set([...Object.keys(categories[type]),...data.rows.filter(r=>r.type===type).map(r=>r.category)])
@@ -231,7 +335,7 @@ function settings(){
 function exportData(){
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([blocked&&!demo?raw:JSON.stringify(data)],{type:'application/json'}))
-  a.download='pocketplan-'+(demo?'demo-':'')+'backup-'+today()+'.json'
+  a.download='pace-'+(demo?'demo-':'')+'backup-'+today()+'.json'
   dialog.append(a)
   a.click()
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},30000)
@@ -246,24 +350,73 @@ async function restore(file){
     if(!dialog.open||!$('#backup')) return
     modal('Restore backup?',`<p>This replaces the current ${demo?'sample ':''}budget and all ${data.rows.length} transactions with the budget and ${clean.rows.length} transactions in this file.</p><button class="primary full" id="restore">Replace and restore</button><button class="full" data-do="close">Cancel</button>`)
     $('#restore').onclick=()=>{if(commit(clean)){dialog.close();go('Overview');toast('Backup restored')}}
-  }catch{fail('Choose a valid PocketPlan JSON backup. No changes made.')}
+  }catch{fail('Choose a valid Pace JSON backup. No changes made.')}
 }
 function go(name){
-  page=name;query='';filter='all';render();window.scrollTo(0,0)
+  focusCategory=null;page=name;query='';filter='all';render();window.scrollTo(0,0)
 }
 function preview(){
+  span='Month';anchor=today()
   dialog.close()
+  if(location.hash==='#preview') history.replaceState(null,'',location.pathname+location.search)
   demo=!demo
   month=today().slice(0,7)
   if(!demo) load()
   else {
     data=fresh()
-    data.rows=[['wants','Dining',2850,'Lunch'],['needs','Groceries',16320,'Weekly groceries'],['needs','Transport',6500,'Petrol'],['savings','Emergency fund',120000,''],['needs','Housing',145000,'Rent'],['income','Salary',560000,'Monthly pay']].map(([type,category,value,note],i)=>({type,category,value,note,id:'sample'+i,date:month+'-'+String(Math.max(1,Number(today().slice(-2))-i)).padStart(2,'0')}))
+    data.rows=[['wants','Dining',2850,'Lunch'],['needs','Groceries',16320,'Weekly groceries'],['needs','Transport',6500,'Petrol'],['savings','Emergency fund',120000,''],['needs','Housing',145000,'Rent'],['needs','Bills',22900,'Utilities'],['needs','Groceries',32500,'Market'],['needs','Transport',28700,'Car service'],['income','Salary',560000,'Monthly pay']].map(([type,category,value,note],i)=>({type,category,value,note,id:'sample'+i,date:month+'-'+String(Math.max(1,Number(today().slice(-2))-Math.floor(i/2))).padStart(2,'0')}))
   }
   go('Overview')
 }
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let swipe=null
+function changeMonth(dir){
+  const date=new Date(month+'-01T00:00Z')
+  date.setUTCMonth(date.getUTCMonth()+dir)
+  jump(date.toISOString().slice(0,7))
+  if(!reduced.matches) $('.hero')?.animate([{transform:`translateX(${dir*28}px)`,opacity:.6},{transform:'none',opacity:1}],{duration:300,easing:'ease-out'})
+}
+function shine(el,e){
+  if(reduced.matches) return
+  const box=el.getBoundingClientRect()
+  const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height
+  el.classList.add('tracking')
+  el.style.setProperty('--shine',x*100+'%')
+  el.style.setProperty('--shineY',y*100+'%')
+  el.style.setProperty('--roll',(x-.5)*6+'deg')
+  el.style.setProperty('--tilt',(.5-y)*6+'deg')
+}
+function release(el){
+  el.classList.remove('tracking')
+  el.removeAttribute('style')
+}
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.hero')
+  if(!el||e.target.closest('button')||!e.isPrimary||e.button!==0) return
+  el.setPointerCapture(e.pointerId)
+  swipe={el,x:e.clientX,y:e.clientY,id:e.pointerId}
+  shine(el,e)
+})
+document.addEventListener('pointermove',e=>{
+  const el=e.target.closest('.hero')
+  if(el&&(swipe?.id===e.pointerId||e.pointerType==='mouse')) shine(el,e)
+})
+document.addEventListener('pointerout',e=>{
+  const el=e.target.closest('.hero')
+  if(el&&!swipe&&!el.contains(e.relatedTarget)) release(el)
+})
+function endSwipe(e){
+  if(swipe?.id!==e.pointerId) return
+  const {el,x,y}=swipe
+  swipe=null
+  release(el)
+  const dx=e.clientX-x
+  if(e.type==='pointerup'&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(e.clientY-y)*1.5) changeMonth(dx<0?1:-1)
+}
+document.addEventListener('pointerup',endSwipe)
+document.addEventListener('pointercancel',endSwipe)
 function jump(m){
-  if(validDate(m+'-01')) {month=m;render()}
+  if(validDate(m+'-01')) {focusCategory=null;month=m;render()}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button')
@@ -271,7 +424,7 @@ document.addEventListener('click',e=>{
   const k=b.dataset.do
   if(Object.hasOwn(sections,k)) return go(k)
   if(b.dataset.id){
-    const r=rows.find(x=>x.id===b.dataset.id)
+    const r=data.rows.find(x=>x.id===b.dataset.id)
     return entry(r.type,r)
   }
   if(b.hasAttribute('data-stock')){
@@ -279,11 +432,30 @@ document.addEventListener('click',e=>{
     if(innerWidth<=820) $('#calculator').scrollIntoView({block:'start'})
     return
   }
+  if(b.dataset.period){
+    span=b.dataset.period;focusCategory=null;render();return
+  }
+  if(b.hasAttribute('data-cat')){
+    const c=breakdown(periodRows())[Number(b.dataset.cat)]
+    focusCategory=focusCategory===c.name?null:c.name
+    render()
+    if(innerWidth<=820) window.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'})
+    return
+  }
   switch(k){
+    case 'clearCat':focusCategory=null;render();break
+    case 'expense':entry('needs');break
+    case 'backPeriod':case 'forwardPeriod':{
+      const dir=k==='backPeriod'?-1:1
+      const d=span==='Week'?shift(anchor,7*dir):(Number(month.slice(0,4))+dir)+month.slice(4)+'-01'
+      if(validDate(d)){anchor=d;jump(d.slice(0,7))}
+      break
+    }
+    case 'pickPeriod':modal('Choose '+span.toLowerCase(),`<form id="pick"><label>${span==='Week'?'Date in week':'Year'}<input id="anchor" required ${span==='Week'?`type="date" min="1000-01-01" max="9999-12-31" value="${anchor}"`:`type="number" inputmode="numeric" min="1000" max="9999" value="${month.slice(0,4)}"`}></label>${submit('View '+span.toLowerCase())}</form><button class="link full" data-do="today">Current ${span.toLowerCase()}</button>`);break
     case 'hide': hidden=!hidden;render();break
     case 'add':entry(totals.income?'needs':'income');break
     case 'income':entry('income');break
-    case 'save':entry('savings');$('#amount').value=(totals.availableToSave/100).toFixed(2);break
+    case 'save':entry('savings');if(totals.availableToSave) $('#amount').value=(totals.availableToSave/100).toFixed(2);break
     case 'close':dialog.close();break
     case 'plan':plan();break
     case 'settings':settings();break
@@ -297,13 +469,9 @@ document.addEventListener('click',e=>{
       $('#confirm').onclick=()=>{if(commit({...data,rows:data.rows.filter(r=>r.id!==id)})){dialog.close();render();toast('Transaction deleted')}}
       break
     }
-    case 'prev':case 'next':{
-      const d=new Date(month+'-01T00:00Z')
-      d.setUTCMonth(d.getUTCMonth()+(k==='prev'?-1:1))
-      jump(d.toISOString().slice(0,7));break
-    }
+    case 'prev':case 'next':changeMonth(k==='prev'?-1:1);break
     case 'dates':modal('Choose month',`<form id="dates"><label>Month<input type="month" id="period" min="1000-01" max="9999-12" value="${month}" required></label>${submit('View month')}</form><button class="link full" data-do="today">Current month</button>`);break
-    case 'today':jump(today().slice(0,7));dialog.close();break
+    case 'today':anchor=today();jump(today().slice(0,7));dialog.close();break
   }
 })
 document.addEventListener('change',e=>{
@@ -316,10 +484,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
   const {id,value}=e.target
   if(id==='query'){query=value;$('#results').innerHTML=filtered()}
-  if(['needs','save'].includes(id)){
-    const n=100-Number($('#needs').value)-Number($('#save').value)
-    $('#remainder').textContent=n<0?'Total exceeds 100%':'Wants · '+n+'%'
-  }
+  if(e.target.closest('#plan')) updatePlan(id,value)
   if(e.target.closest('#calculator')){
     if(id==='multiple')multiple=value
     if(id==='discount')discount=value
@@ -342,8 +507,8 @@ document.addEventListener('submit',e=>{
     const row={id,value,type,category,date,note:$('#note').value.trim()}
     const next=f.dataset.id?data.rows.map(r=>r.id===id?row:r):[row,...data.rows]
     if(!commit({...data,rows:next})) return
-    month=date.slice(0,7);filter='all';query=''
-    if(page==='Invest') page='Overview'
+    anchor=date;focusCategory=null;month=date.slice(0,7);filter='all';query=''
+    if(page==='Invest'||(page==='Insights'&&['income','savings'].includes(type))) page='Overview'
     toast(demo?'Sample transaction saved':'Transaction saved')
   }
   if(f.id==='plan'){
@@ -352,10 +517,16 @@ document.addEventListener('submit',e=>{
     if(!commit({...data,needs,save})) return
     toast('Budget updated')
   }
+  if(f.id==='pick'){
+    const value=$('#anchor').value
+    const d=span==='Week'?value:value+month.slice(4)+'-01'
+    if(!validDate(d)) return fail('Select a valid date.')
+    anchor=d;month=d.slice(0,7);focusCategory=null
+  }
   if(f.id==='dates'){
     const m=$('#period').value
     if(!validDate(m+'-01')) return fail('Use YYYY-MM.')
-    month=m
+    month=m;focusCategory=null
   }
   dialog.close();render()
 })
@@ -365,8 +536,6 @@ window.addEventListener('storage',e=>{
   }
 })
 load()
-render()
+if(location.hash==='#preview') preview()
+else render()
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>toast('Offline mode unavailable. Check your connection.'))
-
-
-
