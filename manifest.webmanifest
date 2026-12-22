@@ -1,6 +1,6 @@
 {
-  "name": "Pace",
-  "short_name": "Pace",
+  "name": "NetMonth",
+  "short_name": "NetMonth",
   "description": "A monthly budget planner in ringgit",
   "start_url": "./",
   "scope": "./",
@@ -9,12 +9,12 @@
   "background_color": "#f8f9f7",
   "icons": [
     {
-      "src": "pace-192.png",
+      "src": "netmonth-192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "pace-512.png",
+      "src": "netmonth-512.png",
       "type": "image/png",
       "sizes": "512x512"
     }
